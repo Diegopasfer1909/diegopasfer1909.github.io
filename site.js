@@ -13,7 +13,9 @@ function changeLanguage(lang){
  q('#knot').setAttribute('aria-label',english?'Interactive 3D knot':'Nudo tridimensional interactivo');
  q('#chart').setAttribute('aria-label',english?'Simulated portfolio performance':'Evolución simulada de una cartera');
  q('#map').setAttribute('aria-label',english?'Shortest path through the maze':'Camino más corto entre dos puntos');
- drawChart();
+ q('#list-a').setAttribute('aria-label',english?"Ana's list":'Lista de Ana');
+ q('#list-b').setAttribute('aria-label',english?"Leo's list":'Lista de Leo');
+ drawChart();renderSync();
 }
 for(const button of qa('[data-lang]'))button.onclick=()=>changeLanguage(button.dataset.lang);
 // The three meshes are built locally from parametric curves. No model or tracking requests.
@@ -115,4 +117,41 @@ function drawMaze(){
  for(const i of [start,goal])s+='<circle cx="'+x(i)+'" cy="'+y(i)+'" r="8" fill="#baffcc" stroke="#1735bc" stroke-width="3"/>';
  q('#map').innerHTML=s
 }
+// Shared-list demo. Two simulated devices, all local: changes reach the other phone after a short delay,
+// and while Ana is offline her changes wait in a queue that is replayed when she reconnects.
+const groceries=[['Leche','Milk'],['Pan','Bread'],['Tomates','Tomatoes'],['Café','Coffee'],['Huevos','Eggs']];
+const lists={a:[false,true,false,false,false],b:[false,true,false,false,false]},syncButtons={a:[],b:[]},queue=new Map(),glow={};
+let anaOffline=false;
+for(const dev of ['a','b'])q('#list-'+dev).append(...groceries.map((_,i)=>{
+ const li=document.createElement('li'),b=document.createElement('button');
+ b.type='button';b.onclick=()=>tick(dev,i);syncButtons[dev].push(b);li.append(b);return li
+}));
+function flash(dev){const phone=q('#list-'+dev).parentElement;phone.classList.add('synced');clearTimeout(glow[dev]);glow[dev]=setTimeout(()=>phone.classList.remove('synced'),750)}
+function renderSync(){
+ for(const dev of ['a','b'])syncButtons[dev].forEach((b,i)=>{b.textContent=groceries[i][english?1:0];b.setAttribute('aria-pressed',String(lists[dev][i]))});
+ const a=q('#status-a'),waiting=queue.size;
+ a.textContent=anaOffline?(english?'Offline':'Sin conexión')+(waiting?' · '+waiting+(english?' queued':' en cola'):''):(english?'Online':'En línea');
+ a.classList.toggle('off',anaOffline);
+ q('#status-b').textContent=english?'Online':'En línea';
+ const t=q('#offline');t.setAttribute('aria-pressed',String(anaOffline));
+ t.textContent=anaOffline?(english?'Reconnect Ana':'Reconectar a Ana'):(english?'Disconnect Ana':'Desconectar a Ana');
+}
+function tick(dev,i){
+ lists[dev][i]=!lists[dev][i];
+ if(dev==='a'&&anaOffline)queue.set(i,lists.a[i]);
+ else{
+  const other=dev==='a'?'b':'a',value=lists[dev][i];
+  setTimeout(()=>{if(other==='a'&&anaOffline)return;lists[other][i]=value;flash(other);renderSync()},420);
+ }
+ renderSync()
+}
+q('#offline').onclick=()=>{
+ anaOffline=!anaOffline;renderSync();
+ if(anaOffline)return;
+ setTimeout(()=>{
+  if(anaOffline)return;
+  for(const [i,value] of queue)lists.b[i]=value;
+  queue.clear();lists.a=lists.b.slice();flash('a');flash('b');renderSync()
+ },420)
+};
 q('#again').onclick=drawMaze;drawMaze();changeLanguage(new URLSearchParams(location.search).get('lang')==='en'?'en':'es');
