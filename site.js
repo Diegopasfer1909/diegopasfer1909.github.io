@@ -50,6 +50,15 @@ const prng = seed => () => {
 };
 const priceRandom = prng(290), mazeRandom = prng(2421161074);
 
+/* ---------- Phones ---------- */
+
+// Both phones run the same screens. They are cloned first so the language switch finds their text.
+const phones = { a: q('#phone-a'), b: q('#phone-b') };
+for (const phone of Object.values(phones)) {
+  phone.append(q('#phone-app').content.cloneNode(true));
+  phone.querySelector('.me').textContent = phone.dataset.initial;
+}
+
 /* ---------- Language ---------- */
 
 const translated = qa('[data-en]').map(el => [el, el.textContent]);
@@ -356,16 +365,19 @@ document.addEventListener('visibilitychange', wakeKnot);
 reducedMotion.addEventListener('change', wakeKnot);
 wakeKnot();
 
-/* ---------- Shared list ---------- */
+/* ---------- Shared household ---------- */
 
 // Two simulated phones, all local. `shared` is the server copy and `seen` is the last copy Ana received.
 // A tick stays in `pending` until it reaches the server; while Ana is offline, hers wait there.
-const groceries = [['Leche', 'Milk'], ['Pan', 'Bread'], ['Tomates', 'Tomatoes'], ['Café', 'Coffee'], ['Huevos', 'Eggs']];
-const syncButtons = { a: [], b: [] }, glow = {};
+// Groceries and chores share the same queue: positions 0 to 4 are products and the rest are chores.
+const GROCERIES = 5;
+const buttonsOf = d => Array.from(phones[d].querySelectorAll('[data-i]'));
+const syncButtons = { a: buttonsOf('a'), b: buttonsOf('b') }, glow = {};
+const nameOf = i => (i < GROCERIES ? syncButtons.a[i] : syncButtons.a[i].parentElement).querySelector('.nm').textContent.replace('\u00ad', ''); // without the soft hyphen
 const SYNC_MS = 420;
 
 /* sync-model:start */
-const shared = [false, true, false, false, false], seen = shared.slice();
+const shared = [false, true, false, false, false, false, false, false], seen = shared.slice();
 const pending = { a: new Map(), b: new Map() };
 let link = 'online', linkRun = 0; // 'online' | 'offline' | 'syncing'
 
@@ -424,8 +436,8 @@ function toggleLink() {
 /* sync-model:end */
 
 function sharedText(d, i, arrived) {
-  const item = groceries[i][english ? 1 : 0], other = d === 'a' ? 'Leo' : 'Ana';
-  if (arrived) return english ? `“${item}” updated on ${other}’s list.` : `Cambio en «${item}» compartido con ${other}.`;
+  const item = nameOf(i), other = d === 'a' ? 'Leo' : 'Ana';
+  if (arrived) return english ? `“${item}” updated on ${other}’s phone.` : `Cambio en «${item}» compartido con ${other}.`;
   return english ? `“${item}” updated. Ana will see it when she reconnects.` : `Cambio en «${item}» guardado. Ana lo verá cuando se reconecte.`;
 }
 function queuedText(n) {
@@ -439,7 +451,7 @@ function syncedText(n) {
 }
 
 function flash(d) {
-  const phone = q('#list-' + d).parentElement;
+  const phone = phones[d];
   phone.classList.add('synced');
   clearTimeout(glow[d]);
   glow[d] = setTimeout(() => phone.classList.remove('synced'), 750);
@@ -454,38 +466,58 @@ function carry(d) {
 }
 
 function renderSync() {
-  for (const d of ['a', 'b']) syncButtons[d].forEach((b, i) => {
-    const waiting = d === 'a' && link !== 'online' && pending.a.has(i);
-    b.textContent = groceries[i][english ? 1 : 0];
-    b.setAttribute('aria-pressed', String(view(d, i)));
-    if (waiting) {
-      b.dataset.pending = '';
-      b.setAttribute('aria-describedby', 'sync-pending');
-    } else {
-      delete b.dataset.pending;
-      b.removeAttribute('aria-describedby');
-    }
-  });
+  for (const d of ['a', 'b']) {
+    syncButtons[d].forEach((b, i) => {
+      const waiting = d === 'a' && link !== 'online' && pending.a.has(i);
+      b.setAttribute('aria-pressed', String(view(d, i)));
+      if (waiting) {
+        b.dataset.pending = '';
+        b.setAttribute('aria-describedby', 'sync-pending');
+      } else {
+        delete b.dataset.pending;
+        b.removeAttribute('aria-describedby');
+      }
+    });
+    const left = syncButtons[d].map((_, i) => !view(d, i));
+    phones[d].querySelector('[data-count="groceries"]').textContent = left.slice(0, GROCERIES).filter(Boolean).length;
+    phones[d].querySelector('[data-count="tasks"]').textContent = left.slice(GROCERIES).filter(Boolean).length;
+  }
   const online = english ? 'Online' : 'En línea', n = pending.a.size, status = q('#status-a'), button = q('#offline');
-  if (link === 'online') status.textContent = online;
-  else if (link === 'syncing') status.textContent = english ? 'Syncing…' : 'Sincronizando…';
-  else status.textContent = (english ? 'Offline' : 'Sin conexión') + (n ? ' · ' + n + (english ? ' queued' : ' en cola') : '');
+  const state = link === 'online' ? online
+    : link === 'syncing' ? (english ? 'Syncing…' : 'Sincronizando…')
+    : (english ? 'Offline' : 'Sin conexión');
+  const queue = document.createElement('span');
+  queue.className = 'queue';
+  if (link === 'offline' && n) queue.textContent = ' · ' + n + (english ? ' queued' : ' en cola');
+  status.replaceChildren(state, queue);
   status.classList.toggle('off', link !== 'online');
-  q('#bridge').dataset.link = link;
+  if (link !== 'online') phones.a.querySelector('.banner span').textContent = state + queue.textContent.replace(' · ', '\u00a0· ').replace(/(\d+) /, '$1\u00a0');
+  phones.a.dataset.link = q('#bridge').dataset.link = link;
   q('#status-b').textContent = online;
   button.toggleAttribute('data-off', link !== 'online');
   if (link === 'offline') button.textContent = english ? 'Reconnect Ana' : 'Reconectar a Ana';
   else button.textContent = english ? 'Disconnect Ana' : 'Desconectar a Ana';
 }
 
-for (const d of ['a', 'b']) q('#list-' + d).append(...groceries.map((_, i) => {
-  const li = document.createElement('li'), b = document.createElement('button');
-  b.type = 'button';
-  b.onclick = () => tick(d, i);
-  syncButtons[d].push(b);
-  li.append(b);
-  return li;
-}));
+// Both phones always show the same screen, so a change on one can be seen arriving on the other.
+function openScreen(name) {
+  for (const phone of Object.values(phones)) {
+    for (const panel of phone.querySelectorAll('[data-panel]')) panel.toggleAttribute('data-on', panel.dataset.panel === name);
+    for (const tab of phone.querySelectorAll('[data-tab]')) tab.setAttribute('aria-pressed', String(tab.dataset.tab === name));
+  }
+  const title = phones.a.querySelector(`[data-tab="${name}"] span`).textContent;
+  say('#sync-live', english ? `Both phones now show ${title}.` : `Los dos móviles muestran ${title}.`);
+}
+
+for (const d of ['a', 'b']) {
+  syncButtons[d].forEach((b, i) => { b.onclick = () => tick(d, i); });
+  for (const tab of phones[d].querySelectorAll('[data-tab]')) tab.onclick = () => openScreen(tab.dataset.tab);
+  // The tile disappears with its screen, so focus moves to the matching tab.
+  for (const tile of phones[d].querySelectorAll('[data-go]')) tile.onclick = () => {
+    openScreen(tile.dataset.go);
+    phones[d].querySelector(`[data-tab="${tile.dataset.go}"]`).focus({ preventScroll: true });
+  };
+}
 q('#offline').onclick = toggleLink;
 
 /* ---------- Invoices ---------- */
