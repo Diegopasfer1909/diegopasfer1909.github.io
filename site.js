@@ -1,157 +1,698 @@
 'use strict';
-const q=s=>document.querySelector(s), qa=s=>Array.from(document.querySelectorAll(s));
-let english=false,period=12;
-function setChoice(selector,element){for(const b of qa(selector))b.setAttribute('aria-pressed',String(element===b))}
-const translated = qa('[data-en]').map(el=>[el,el.textContent]);
-function changeLanguage(lang){
- english=lang==='en'; document.documentElement.lang=lang;
- document.title='Diego Pascual Ferrer · '+(english?'Software engineering':'Ingeniería de software');
- for(const [el,es] of translated)el.textContent=english?el.dataset.en:es;
- setChoice('[data-lang]',q('[data-lang="'+lang+'"]'));
- q('#rotate').title=english?'Rotate shape':'Girar figura';
- q('#rotate').setAttribute('aria-label',q('#rotate').title);
- q('#knot').setAttribute('aria-label',english?'Interactive 3D knot':'Nudo tridimensional interactivo');
- q('#chart').setAttribute('aria-label',english?'Simulated portfolio performance':'Evolución simulada de una cartera');
- q('#map').setAttribute('aria-label',english?'Shortest path through the maze':'Camino más corto entre dos puntos');
- q('#list-a').setAttribute('aria-label',english?"Ana's list":'Lista de Ana');
- q('#list-b').setAttribute('aria-label',english?"Leo's list":'Lista de Leo');
- drawChart();renderSync();
+
+const q = s => document.querySelector(s);
+const qa = s => Array.from(document.querySelectorAll(s));
+
+let english = false;
+
+/* ---------- Shared helpers ---------- */
+
+function setChoice(selector, element) {
+  for (const b of qa(selector)) b.setAttribute('aria-pressed', String(element === b));
 }
-for(const button of qa('[data-lang]'))button.onclick=()=>changeLanguage(button.dataset.lang);
-// The three meshes are built locally from parametric curves. No model or tracking requests.
-const canvas=q('#knot'), ctx=canvas.getContext('2d');
-const tau=2*Math.PI, {sin,cos}=Math, unit=p=>{const d=Math.hypot(...p)||1;return p.map(n=>n/d)}, minus=(a,b)=>a.map((v,i)=>v-b[i]), cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u];
-let shape=0,theta=.28, tilt=-.21, spin=-.27, mesh=[], drag=null, requested=false;
-function curve(t){
- if(shape===0)return [sin(t)+2*sin(2*t),cos(t)-2*cos(2*t),-1.13*sin(3*t)];
- if(shape===1)return [(2+cos(2*t))*cos(3*t),(2+cos(2*t))*sin(3*t),1.2*sin(4*t)];
- return [2.4*cos(t),2.4*sin(t),.27*sin(3*t)];
+
+// Emptying the region first makes screen readers repeat a message that has not changed.
+const liveTimers = new Map();
+function say(selector, text) {
+  const el = q(selector);
+  clearTimeout(liveTimers.get(el));
+  el.textContent = '';
+  liveTimers.set(el, setTimeout(() => { el.textContent = text; }, 60));
 }
-function rot([x,y,z]){
- const a=x*cos(theta)+z*sin(theta),b=-x*sin(theta)+z*cos(theta);
- const c=y*cos(tilt)-b*sin(tilt),d=y*sin(tilt)+b*cos(tilt);
- return [a*cos(spin)-c*sin(spin),a*sin(spin)+c*cos(spin),d]
-}
-function build(){
- mesh=[];const n=[208,246,136][shape],s=40,r=[.675,.435,.89][shape];
- for(let i=0;i<n;i++){
-  const t=tau*i/n,p=curve(t),tan=unit(minus(curve(t+.001),curve(t-.001))),axis=unit(cross(tan,[0,0,1])),up=cross(tan,axis);
-  const pts=[];
-  for(let j=0;j<s;j++){
-   const a=tau*j/s,normal=axis.map((v,k)=>v*cos(a)+up[k]*sin(a));
-   pts.push({p:p.map((v,k)=>v+r*normal[k]),normal});
+function hushAll() {
+  for (const el of qa('#sync-live, #inv-live, #chart-live, #maze-live')) {
+    clearTimeout(liveTimers.get(el));
+    el.textContent = '';
   }
-  mesh.push(pts)
- }
- drawKnot()
 }
-function drawKnot(){
- requested=false;
- if(!ctx)return;
- const W=canvas.width,H=canvas.height,n=mesh.length,s=mesh[0].length;
- const grid=mesh.map(r=>r.map(o=>[...rot(o.p),...rot(o.normal)]));
- let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;const faces=[];
- for(let i=0;i<n;i++)for(let j=0;j<s;j++){
-  const k=(i+1)%n,h=(j+1)%s,A=grid[i][j],B=grid[k][j],C=grid[k][h],D=grid[i][h];
-  l=Math.min(l,A[0]);r=Math.max(r,A[0]);t=Math.min(t,A[1]);b=Math.max(b,A[1]);
-  if(A[5]+B[5]+C[5]+D[5]<-.26)continue;
-  faces.push({A,B,C,D,z:(A[2]+B[2]+C[2]+D[2])/4,i,j})
- }
- const scale=Math.min(W*.91/(r-l),H*.925/(b-t)),mx=W/2-(l+r)*scale/2,my=H/2-(t+b)*scale/2;
- ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(mx,my);ctx.scale(scale,scale);
- ctx.lineJoin='round';
- faces.sort((a,b)=>a.z-b.z);
- const line=(A,B)=>{ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke()};
- for(const {A,B,C,D,z,i,j} of faces){
-  const nx=(A[3]+C[3])*.5,ny=(A[4]+C[4])*.5,nz=(A[5]+C[5])*.5;
-  const light=Math.max(0,Math.min(1,-.38*nx-.73*ny+.55*nz));
-  const spec=Math.pow(Math.max(0,-.24*nx-.54*ny+.80*nz),10),rim=Math.pow(1-Math.max(0,nz),2);
-  const v=Math.max(.06,Math.min(1,.20+.74*light+.069*z));
-  const shade='rgb('+Math.round(7+30*v+75*spec+23*rim)+','+Math.round(17+60*v+80*spec+26*rim)+','+Math.round(80+172*v+15*spec+26*rim)+')';
-  ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.lineTo(C[0],C[1]);ctx.lineTo(D[0],D[1]);ctx.closePath();
-  ctx.fillStyle=shade;ctx.fill();ctx.strokeStyle=shade;ctx.lineWidth=1.5/scale;ctx.stroke();
-  ctx.lineWidth=1.25/scale;
-  ctx.strokeStyle='rgba(200,233,255,'+(.34+.23*light)+')';line(A,D);
-  ctx.strokeStyle='rgba(161,208,255,.35)';line(A,B);
- }
- ctx.restore()
+
+// Calls step(0..1) with an ease-out curve and returns a function that cancels it.
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function tween(ms, step) {
+  if (reducedMotion.matches) {
+    step(1);
+    return () => {};
+  }
+  let frame, start;
+  const run = now => {
+    start ??= now;
+    const t = Math.min(1, (now - start) / ms);
+    if (t < 1) frame = requestAnimationFrame(run);
+    step(1 - (1 - t) ** 3);
+  };
+  frame = requestAnimationFrame(run);
+  return () => cancelAnimationFrame(frame);
 }
-function schedule(){if(!requested){requested=true;requestAnimationFrame(drawKnot)}}
-function fit(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const d=Math.max(1.7,Math.min(2.4,devicePixelRatio||1));canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);schedule()}
-for(const button of qa('[data-shape]'))button.onclick=()=>{
- shape=Number(button.dataset.shape);theta=[.28,.28,.8][shape];tilt=[-.21,-.51,-.78][shape];spin=[-.27,.17,-.41][shape];setChoice('[data-shape]',button);build()
+
+const prng = seed => () => {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return seed / 4294967296;
 };
-canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,theta,tilt];canvas.setPointerCapture(e.pointerId)};
-canvas.onpointermove=e=>{if(!drag)return;theta=drag[2]+(e.clientX-drag[0])*.009;tilt=drag[3]-(e.clientY-drag[1])*.009;schedule()};
-canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=()=>{drag=null};
-q('#rotate').onclick=()=>{theta+=.68;spin+=.28;schedule()};
-build();fit();window.addEventListener('resize',fit);
-// Fixed synthetic values. Time windows always use the selected window's starting value.
-let seed=290;function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-const prices=[100];for(let i=1;i<=144;i++)prices.push(prices[i-1]+.135+(random()-.51)*2.65+.21*Math.sin(i/6));
-function drawChart(){
- const data=prices.slice(-12*period-1),lo=Math.min(...data),hi=Math.max(...data);
- const pts=data.map((v,i)=>[(5+487*i/(data.length-1)).toFixed(2),(125-110*(v-lo)/(hi-lo||1)).toFixed(2)]);
- const d='M'+pts.map(p=>p.join(' ')).join(' L');
- q('#line').setAttribute('d',d);q('#fill').setAttribute('d',d+' L492 143 H5 Z');
- q('#tip').setAttribute('cx',492);q('#tip').setAttribute('cy',pts.at(-1)[1]);
- q('#value').textContent=(data.at(-1)/data[0]-1).toLocaleString(english?'en-GB':'es-ES',{style:'percent',signDisplay:'exceptZero',minimumFractionDigits:2,maximumFractionDigits:2})
+const priceRandom = prng(290), mazeRandom = prng(2421161074);
+
+/* ---------- Language ---------- */
+
+const translated = qa('[data-en]').map(el => [el, el.textContent]);
+const labelled = qa('[data-en-label]').map(el => [el, el.getAttribute('aria-label')]);
+const metaDescription = q('meta[name="description"]');
+const description = {
+  es: metaDescription.content,
+  en: 'Projects by Diego Pascual Ferrer: an app for running a household, a tool that turns PDF invoices into Excel, and a portfolio analysis in Python.'
+};
+
+function changeLanguage(lang) {
+  english = lang === 'en';
+  document.documentElement.lang = lang;
+  document.title = 'Diego Pascual Ferrer · ' + (english ? 'Software engineering' : 'Ingeniería de software');
+  metaDescription.content = description[lang];
+  for (const [el, es] of translated) el.textContent = english ? el.dataset.en : es;
+  for (const [el, es] of labelled) el.setAttribute('aria-label', english ? el.dataset.enLabel : es);
+  setChoice('[data-lang]', q('[data-lang="' + lang + '"]'));
+  q('#rotate').title = english ? 'Rotate shape' : 'Girar figura';
+  q('#rotate').setAttribute('aria-label', q('#rotate').title);
+  stillText();
+  hushAll();
+  chartText();
+  renderSync();
+  renderInvoices();
+  renderMazeText();
 }
-for(const b of qa('[data-month]'))b.onclick=()=>{period=+b.dataset.month;setChoice('[data-month]',b);drawChart()};
-function drawMaze(){
- const columns=21,rows=8,N=columns*rows,start=0,goal=N-1;
- const adj=i=>[i%columns?i-1:-1,i%columns<columns-1?i+1:-1,i-columns,i+columns].filter(k=>k>=0&&k<N);
- let blocked,path;
- for(let round=0;round<240;round++){
-  blocked=Array.from({length:N},(_,i)=>i!==start&&i!==goal&&random()<.285);
-  const todo=[start],parent=new Map([[start,null]]);
-  for(let k=0;k<todo.length;k++){const a=todo[k];if(a===goal)break;for(const b of adj(a))if(!parent.has(b)&&!blocked[b]){todo.push(b);parent.set(b,a)}}
-  if(!parent.has(goal))continue;
-  path=[];for(let i=goal;i!==null;i=parent.get(i))path.unshift(i);
-  if(path.length>29)break
- }
- if(!path){blocked=Array(N).fill(false);path=[...Array.from({length:columns},(_,i)=>i),...Array.from({length:rows-1},(_,i)=>(i+2)*columns-1)]}
- const x=i=>i%columns*24+12,y=i=>Math.floor(i/columns)*24+12;
- let s=blocked.map((v,i)=>v?'<rect x="'+(x(i)-9.8)+'" y="'+(y(i)-9.8)+'" width="19.6" height="19.6" rx="3" fill="#ffffff38"/>':'<circle cx="'+x(i)+'" cy="'+y(i)+'" r="1.7" fill="#ffffff70"/>').join('');
- s+='<polyline points="'+path.map(i=>x(i)+','+y(i)).join(' ')+'" stroke="#baffcc" stroke-width="4" fill="none" stroke-linejoin="round"/>';
- for(const i of [start,goal])s+='<circle cx="'+x(i)+'" cy="'+y(i)+'" r="8" fill="#baffcc" stroke="#1735bc" stroke-width="3"/>';
- q('#map').innerHTML=s
+
+function initialLang() {
+  const known = lang => lang === 'en' || lang === 'es';
+  const asked = new URLSearchParams(location.search).get('lang');
+  if (known(asked)) return asked;
+  try {
+    const kept = localStorage.getItem('dpf-lang');
+    if (known(kept)) return kept;
+  } catch { /* storage can be blocked */ }
+  return 'es';
 }
-// Shared-list demo. Two simulated devices, all local: changes reach the other phone after a short delay,
-// and while Ana is offline her changes wait in a queue that is replayed when she reconnects.
-const groceries=[['Leche','Milk'],['Pan','Bread'],['Tomates','Tomatoes'],['Café','Coffee'],['Huevos','Eggs']];
-const lists={a:[false,true,false,false,false],b:[false,true,false,false,false]},syncButtons={a:[],b:[]},queue=new Map(),glow={};
-let anaOffline=false;
-for(const dev of ['a','b'])q('#list-'+dev).append(...groceries.map((_,i)=>{
- const li=document.createElement('li'),b=document.createElement('button');
- b.type='button';b.onclick=()=>tick(dev,i);syncButtons[dev].push(b);li.append(b);return li
+
+function rememberLang(lang) {
+  try { localStorage.setItem('dpf-lang', lang); } catch { /* storage can be blocked */ }
+  try {
+    const url = new URL(location.href);
+    if (lang === 'en') url.searchParams.set('lang', 'en');
+    else url.searchParams.delete('lang');
+    history.replaceState(history.state, '', url);
+  } catch { /* some embedded views refuse history changes */ }
+}
+
+for (const button of qa('[data-lang]')) button.onclick = () => {
+  changeLanguage(button.dataset.lang);
+  rememberLang(button.dataset.lang);
+};
+
+/* ---------- Current section in the menu ---------- */
+
+const sections = qa('.site-nav a').map(a => [a, q(a.getAttribute('href'))]);
+let marking = false;
+
+function markSection() {
+  marking = false;
+  let current = null;
+  for (const [a, target] of sections) {
+    if (target.getBoundingClientRect().top <= innerHeight * 0.35) current = a;
+  }
+  // The footer may be too short to reach the reading line.
+  if (scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2) current = sections.at(-1)[0];
+  for (const [a] of sections) {
+    if (a === current) a.setAttribute('aria-current', 'location');
+    else a.removeAttribute('aria-current');
+  }
+}
+function queueMark() {
+  if (marking) return;
+  marking = true;
+  requestAnimationFrame(markSection);
+}
+addEventListener('scroll', queueMark, { passive: true });
+addEventListener('resize', queueMark);
+
+/* ---------- 3D knot ---------- */
+
+// The three meshes are built locally from parametric curves. No model or tracking requests.
+const canvas = q('#knot'), ctx = canvas.getContext('2d');
+const tau = 2 * Math.PI, { sin, cos } = Math;
+const unit = p => { const d = Math.hypot(...p) || 1; return p.map(n => n / d); };
+const minus = (a, b) => a.map((v, i) => v - b[i]);
+const cross = ([x, y, z], [u, v, w]) => [y * w - z * v, z * u - x * w, x * v - y * u];
+let shape = 0, theta = .28, tilt = -.21, spin = -.27, mesh = null, drag = null, requested = false;
+let idleClock = 0, idleFrame = 0, idleAt = 0, restUntil = 0, knotSeen = true, still = false;
+let drawCost = 0, skipped = false;
+
+function curve(t) {
+  if (shape === 0) return [sin(t) + 2 * sin(2 * t), cos(t) - 2 * cos(2 * t), -1.13 * sin(3 * t)];
+  if (shape === 1) return [(2 + cos(2 * t)) * cos(3 * t), (2 + cos(2 * t)) * sin(3 * t), 1.2 * sin(4 * t)];
+  return [2.4 * cos(t), 2.4 * sin(t), .27 * sin(3 * t)];
+}
+
+function rot([x, y, z]) {
+  const a = x * cos(theta) + z * sin(theta), b = -x * sin(theta) + z * cos(theta);
+  const c = y * cos(tilt) - b * sin(tilt), d = y * sin(tilt) + b * cos(tilt);
+  return [a * cos(spin) - c * sin(spin), a * sin(spin) + c * cos(spin), d];
+}
+
+function build() {
+  const n = [208, 246, 136][shape], s = 40, r = [.675, .435, .89][shape];
+  const p = new Float32Array(n * s * 3), normal = new Float32Array(n * s * 3);
+  let reach = 0;
+  for (let i = 0; i < n; i++) {
+    const t = tau * i / n, c = curve(t), tan = unit(minus(curve(t + .001), curve(t - .001)));
+    const axis = unit(cross(tan, [0, 0, 1])), up = cross(tan, axis);
+    for (let j = 0; j < s; j++) {
+      const a = tau * j / s, at = (i * s + j) * 3;
+      for (let k = 0; k < 3; k++) {
+        normal[at + k] = axis[k] * cos(a) + up[k] * sin(a);
+        p[at + k] = c[k] + r * normal[at + k];
+      }
+      reach = Math.max(reach, Math.hypot(p[at], p[at + 1], p[at + 2]));
+    }
+  }
+  const size = n * s * 3;
+  mesh = { n, s, p, normal, reach, P: new Float32Array(size), N: new Float32Array(size), depth: new Float32Array(n * s) };
+  drawKnot();
+}
+
+// The scale depends on the shape and not on the angle, so the figure keeps its size while it turns.
+function drawKnot() {
+  requested = false;
+  if (!ctx) return;
+  const { n, s, p, normal, reach, P, N, depth } = mesh, W = canvas.width, H = canvas.height;
+  const scale = Math.min(W, H) * .492 / reach, density = W / canvas.clientWidth || 2;
+
+  // Idle motion turns the figure on its own axis; the rest of the rotation belongs to the visitor.
+  const kept = theta, roll = .14 * idleClock;
+  theta += .16 * sin(.38 * idleClock);
+  const X = rot([cos(roll), sin(roll), 0]), Y = rot([-sin(roll), cos(roll), 0]), Z = rot([0, 0, 1]);
+  theta = kept;
+  for (let i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) {
+    P[i + k] = (X[k] * p[i] + Y[k] * p[i + 1] + Z[k] * p[i + 2]) * scale + (k === 0 ? W / 2 : k === 1 ? H / 2 : 0);
+    N[i + k] = X[k] * normal[i] + Y[k] * normal[i + 1] + Z[k] * normal[i + 2];
+  }
+
+  const faces = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < s; j++) {
+    const k = (i + 1) % n * s, h = (j + 1) % s, a = i * s + j;
+    const A = a * 3, B = (k + j) * 3, C = (k + h) * 3, D = (i * s + h) * 3;
+    if (N[A + 2] + N[B + 2] + N[C + 2] + N[D + 2] < -.26) continue;
+    depth[a] = P[A + 2] + P[B + 2] + P[C + 2] + P[D + 2];
+    faces.push(a);
+  }
+  faces.sort((a, b) => depth[a] - depth[b]);
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.lineJoin = 'round';
+  for (const a of faces) {
+    const i = Math.floor(a / s), j = a % s, k = (i + 1) % n * s, h = (j + 1) % s;
+    const A = a * 3, B = (k + j) * 3, C = (k + h) * 3, D = (i * s + h) * 3;
+    const nx = (N[A] + N[C]) / 2, ny = (N[A + 1] + N[C + 1]) / 2, nz = (N[A + 2] + N[C + 2]) / 2;
+    const near = depth[a] / (4 * scale * reach); // -1 at the back, 1 at the front
+    const light = Math.max(0, -.40 * nx - .70 * ny + .59 * nz);
+    const v = Math.max(.03, Math.min(1, .13 + .82 * light + .13 * near));
+    const half = Math.max(0, -.24 * nx - .52 * ny + .82 * nz);
+    const spec = .5 * half ** 8 + .5 * half ** 22; // soft sheen and a brighter core
+    const edge = (1 - Math.max(0, nz)) ** 2.4, rim = edge * (.35 + .65 * Math.max(0, .75 * nx + .66 * ny));
+    const shade = 'rgb(' + Math.round(6 + 32 * v + 96 * spec + 40 * rim) + ',' + Math.round(14 + 66 * v + 118 * spec + 92 * rim) + ',' + Math.round(78 + 176 * v + 30 * spec + 96 * rim) + ')';
+    ctx.beginPath();
+    ctx.moveTo(P[A], P[A + 1]); ctx.lineTo(P[B], P[B + 1]); ctx.lineTo(P[C], P[C + 1]); ctx.lineTo(P[D], P[D + 1]);
+    ctx.closePath();
+    ctx.fillStyle = ctx.strokeStyle = shade;
+    ctx.lineWidth = 1.5;
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(P[D], P[D + 1]); ctx.lineTo(P[A], P[A + 1]); ctx.lineTo(P[B], P[B + 1]);
+    ctx.lineWidth = .62 * density;
+    ctx.strokeStyle = 'rgba(190,226,255,' + (.16 + .3 * light + .12 * near).toFixed(2) + ')';
+    ctx.stroke();
+  }
+}
+
+function schedule() {
+  if (requested) return;
+  requested = true;
+  requestAnimationFrame(drawKnot);
+}
+
+function fit() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h) return;
+  const d = Math.min(2, Math.max(1.5, devicePixelRatio || 1));
+  const W = Math.round(w * d), H = Math.round(h * d);
+  if (W === canvas.width && H === canvas.height) return;
+  canvas.width = W;
+  canvas.height = H;
+  drawKnot();
+}
+
+// Each turn adds to the pending goal, so quick clicks and key presses all count.
+let goal = null, stopTurn = () => {};
+function haltKnot() {
+  stopTurn();
+  goal = null;
+}
+function turn(dTheta, dTilt, dSpin, ms) {
+  stopTurn();
+  restKnot(2500);
+  const from = [theta, tilt, spin], [a, b, c] = goal || from;
+  const to = goal = [a + dTheta, b + dTilt, c + dSpin];
+  stopTurn = tween(ms, p => {
+    [theta, tilt, spin] = from.map((v, i) => v + (to[i] - v) * p);
+    if (p === 1) goal = null;
+    schedule();
+  });
+}
+
+// Idle rotation. It waits while someone turns the figure, and stops when the page or the figure is out of
+// sight, with the pause button, or when the system asks for reduced motion.
+function restKnot(ms) {
+  restUntil = performance.now() + ms;
+}
+const mayIdle = () => !still && knotSeen && !document.hidden && !reducedMotion.matches;
+function idle(now) {
+  idleFrame = mayIdle() ? requestAnimationFrame(idle) : 0;
+  const dt = Math.min(.05, (now - idleAt) / 1000);
+  idleAt = now;
+  if (!idleFrame || drag || goal || now < restUntil) return;
+  idleClock += dt * Math.min(1, (now - restUntil) / 900); // picks up speed gently after a rest
+  if (drawCost > 9 && (skipped = !skipped)) return; // slow devices draw every other frame
+  const began = performance.now();
+  drawKnot();
+  drawCost += (performance.now() - began - drawCost) * .1;
+}
+function wakeKnot() {
+  if (idleFrame || !mayIdle()) return;
+  idleAt = performance.now();
+  idleFrame = requestAnimationFrame(idle);
+}
+function stillText() {
+  const button = q('#still');
+  button.title = still ? (english ? 'Resume animation' : 'Reanudar animación') : (english ? 'Pause animation' : 'Pausar animación');
+  button.setAttribute('aria-label', button.title);
+}
+
+const fullTurn = () => turn(.68, 0, .28, 420);
+
+const knotKeys = {
+  ArrowLeft: () => turn(-.28, 0, 0, 200),
+  ArrowRight: () => turn(.28, 0, 0, 200),
+  ArrowUp: () => turn(0, .28, 0, 200),
+  ArrowDown: () => turn(0, -.28, 0, 200),
+  ' ': fullTurn,
+  Enter: fullTurn
+};
+canvas.onkeydown = e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || !Object.hasOwn(knotKeys, e.key)) return;
+  e.preventDefault();
+  knotKeys[e.key]();
+};
+canvas.onpointerdown = e => {
+  if (!e.isPrimary || e.button) return;
+  haltKnot();
+  drag = [e.clientX, e.clientY, theta, tilt];
+  canvas.setPointerCapture(e.pointerId);
+};
+canvas.onpointermove = e => {
+  if (!drag || !e.isPrimary) return;
+  theta = drag[2] + (e.clientX - drag[0]) * .009;
+  tilt = drag[3] - (e.clientY - drag[1]) * .009;
+  schedule();
+};
+canvas.onlostpointercapture = canvas.onpointercancel = canvas.onpointerup = e => {
+  if (!drag || !e.isPrimary) return;
+  drag = null;
+  restKnot(2500);
+};
+
+for (const button of qa('[data-shape]')) button.onclick = () => {
+  haltKnot();
+  restKnot(1200);
+  shape = Number(button.dataset.shape);
+  theta = [.28, .28, .8][shape];
+  tilt = [-.21, -.51, -.78][shape];
+  spin = [-.27, .17, -.41][shape];
+  setChoice('[data-shape]', button);
+  build();
+};
+q('#rotate').onclick = fullTurn;
+q('#still').onclick = () => {
+  still = !still;
+  document.documentElement.toggleAttribute('data-still', still);
+  stillText();
+  wakeKnot();
+};
+
+build();
+fit();
+if ('ResizeObserver' in window) new ResizeObserver(fit).observe(canvas);
+else addEventListener('resize', fit);
+if ('IntersectionObserver' in window) new IntersectionObserver(entries => {
+  knotSeen = entries.at(-1).isIntersecting;
+  wakeKnot();
+}).observe(canvas);
+document.addEventListener('visibilitychange', wakeKnot);
+reducedMotion.addEventListener('change', wakeKnot);
+wakeKnot();
+
+/* ---------- Shared list ---------- */
+
+// Two simulated phones, all local. `shared` is the server copy and `seen` is the last copy Ana received.
+// A tick stays in `pending` until it reaches the server; while Ana is offline, hers wait there.
+const groceries = [['Leche', 'Milk'], ['Pan', 'Bread'], ['Tomates', 'Tomatoes'], ['Café', 'Coffee'], ['Huevos', 'Eggs']];
+const syncButtons = { a: [], b: [] }, glow = {};
+const SYNC_MS = 420;
+
+/* sync-model:start */
+const shared = [false, true, false, false, false], seen = shared.slice();
+const pending = { a: new Map(), b: new Map() };
+let link = 'online', linkRun = 0; // 'online' | 'offline' | 'syncing'
+
+const base = (d, i) => (d === 'a' ? seen : shared)[i];
+const view = (d, i) => pending[d].has(i) ? pending[d].get(i).value : base(d, i);
+
+function commit(d, i, op) {
+  if (pending[d].get(i) !== op || (d === 'a' && link !== 'online')) return false;
+  pending[d].delete(i);
+  shared[i] = op.value;
+  if (link === 'online') seen[i] = op.value;
+  return true;
+}
+
+function tick(d, i) {
+  const value = !view(d, i);
+  if (value === base(d, i)) pending[d].delete(i); // ticked back: nothing left to send
+  else {
+    const op = { value };
+    pending[d].set(i, op);
+    if (link === 'online') carry(d);
+    if (d === 'b' || link === 'online') setTimeout(() => {
+      if (!commit(d, i, op)) return;
+      const arrived = d === 'a' || link === 'online';
+      if (arrived) flash(d === 'a' ? 'b' : 'a');
+      renderSync();
+      say('#sync-live', sharedText(d, i, arrived));
+    }, SYNC_MS);
+  }
+  if (d === 'a' && link === 'offline') say('#sync-live', queuedText(pending.a.size));
+  renderSync();
+}
+
+function toggleLink() {
+  const run = ++linkRun;
+  if (link !== 'offline') {
+    link = 'offline';
+    renderSync();
+    say('#sync-live', english ? 'Ana is offline.' : 'Ana está sin conexión.');
+    return;
+  }
+  link = 'syncing';
+  renderSync();
+  setTimeout(() => {
+    if (run !== linkRun) return;
+    link = 'online';
+    const queued = [...pending.a]; // Ana's queued changes win when she reconnects
+    for (const [i, op] of queued) commit('a', i, op);
+    shared.forEach((value, i) => { seen[i] = value; });
+    flash('a');
+    flash('b');
+    renderSync();
+    say('#sync-live', (english ? 'Ana is back online.' : 'Ana vuelve a estar en línea.') + (queued.length ? ' ' + syncedText(queued.length) : ''));
+  }, SYNC_MS);
+}
+/* sync-model:end */
+
+function sharedText(d, i, arrived) {
+  const item = groceries[i][english ? 1 : 0], other = d === 'a' ? 'Leo' : 'Ana';
+  if (arrived) return english ? `“${item}” updated on ${other}’s list.` : `Cambio en «${item}» compartido con ${other}.`;
+  return english ? `“${item}” updated. Ana will see it when she reconnects.` : `Cambio en «${item}» guardado. Ana lo verá cuando se reconecte.`;
+}
+function queuedText(n) {
+  if (!n) return english ? 'No changes waiting to sync.' : 'No hay cambios en cola.';
+  if (english) return n + (n === 1 ? ' change' : ' changes') + ' waiting to sync.';
+  return n + (n === 1 ? ' cambio' : ' cambios') + ' en cola.';
+}
+function syncedText(n) {
+  if (english) return n + (n === 1 ? ' change' : ' changes') + ' synced.';
+  return n + (n === 1 ? ' cambio sincronizado.' : ' cambios sincronizados.');
+}
+
+function flash(d) {
+  const phone = q('#list-' + d).parentElement;
+  phone.classList.add('synced');
+  clearTimeout(glow[d]);
+  glow[d] = setTimeout(() => phone.classList.remove('synced'), 750);
+}
+
+// Sends a dot across the bridge between the two phones.
+function carry(d) {
+  const bridge = q('#bridge');
+  delete bridge.dataset.carry;
+  void bridge.offsetWidth; // restarts the animation
+  bridge.dataset.carry = d;
+}
+
+function renderSync() {
+  for (const d of ['a', 'b']) syncButtons[d].forEach((b, i) => {
+    const waiting = d === 'a' && link !== 'online' && pending.a.has(i);
+    b.textContent = groceries[i][english ? 1 : 0];
+    b.setAttribute('aria-pressed', String(view(d, i)));
+    if (waiting) {
+      b.dataset.pending = '';
+      b.setAttribute('aria-describedby', 'sync-pending');
+    } else {
+      delete b.dataset.pending;
+      b.removeAttribute('aria-describedby');
+    }
+  });
+  const online = english ? 'Online' : 'En línea', n = pending.a.size, status = q('#status-a'), button = q('#offline');
+  if (link === 'online') status.textContent = online;
+  else if (link === 'syncing') status.textContent = english ? 'Syncing…' : 'Sincronizando…';
+  else status.textContent = (english ? 'Offline' : 'Sin conexión') + (n ? ' · ' + n + (english ? ' queued' : ' en cola') : '');
+  status.classList.toggle('off', link !== 'online');
+  q('#bridge').dataset.link = link;
+  q('#status-b').textContent = online;
+  button.toggleAttribute('data-off', link !== 'online');
+  if (link === 'offline') button.textContent = english ? 'Reconnect Ana' : 'Reconectar a Ana';
+  else button.textContent = english ? 'Disconnect Ana' : 'Desconectar a Ana';
+}
+
+for (const d of ['a', 'b']) q('#list-' + d).append(...groceries.map((_, i) => {
+  const li = document.createElement('li'), b = document.createElement('button');
+  b.type = 'button';
+  b.onclick = () => tick(d, i);
+  syncButtons[d].push(b);
+  li.append(b);
+  return li;
 }));
-function flash(dev){const phone=q('#list-'+dev).parentElement;phone.classList.add('synced');clearTimeout(glow[dev]);glow[dev]=setTimeout(()=>phone.classList.remove('synced'),750)}
-function renderSync(){
- for(const dev of ['a','b'])syncButtons[dev].forEach((b,i)=>{b.textContent=groceries[i][english?1:0];b.setAttribute('aria-pressed',String(lists[dev][i]))});
- const a=q('#status-a'),waiting=queue.size;
- a.textContent=anaOffline?(english?'Offline':'Sin conexión')+(waiting?' · '+waiting+(english?' queued':' en cola'):''):(english?'Online':'En línea');
- a.classList.toggle('off',anaOffline);
- q('#status-b').textContent=english?'Online':'En línea';
- const t=q('#offline');t.setAttribute('aria-pressed',String(anaOffline));
- t.textContent=anaOffline?(english?'Reconnect Ana':'Reconectar a Ana'):(english?'Disconnect Ana':'Desconectar a Ana');
-}
-function tick(dev,i){
- lists[dev][i]=!lists[dev][i];
- if(dev==='a'&&anaOffline)queue.set(i,lists.a[i]);
- else{
-  const other=dev==='a'?'b':'a',value=lists[dev][i];
-  setTimeout(()=>{if(other==='a'&&anaOffline)return;lists[other][i]=value;flash(other);renderSync()},420);
- }
- renderSync()
-}
-q('#offline').onclick=()=>{
- anaOffline=!anaOffline;renderSync();
- if(anaOffline)return;
- setTimeout(()=>{
-  if(anaOffline)return;
-  for(const [i,value] of queue)lists.b[i]=value;
-  queue.clear();lists.a=lists.b.slice();flash('a');flash('b');renderSync()
- },420)
+q('#offline').onclick = toggleLink;
+
+/* ---------- Invoices ---------- */
+
+// The fictitious batch that ships with the pilot, in cents.
+const invoices = {
+  'DEMO-001': { file: 'demo-001.pdf', page: 1, base: 100000, vat: 21000, irpf: 0, total: 121000 },
+  'DEMO-002': { file: 'demo-002.pdf', page: 1, base: 100000, vat: 21000, irpf: 15000, total: 106000 },
+  'DEMO-003': { file: 'demo-003.pdf', page: 1, base: 100000, vat: 21000, irpf: 0, total: 120900 }
 };
-q('#again').onclick=drawMaze;drawMaze();changeLanguage(new URLSearchParams(location.search).get('lang')==='en'?'en':'es');
+const invSum = v => v.base + v.vat - v.irpf;
+const invBad = id => invSum(invoices[id]) !== invoices[id].total;
+const invShown = () => Object.keys(invoices).filter(id => invFilter === 'all' || invBad(id));
+let invChosen = 'DEMO-003', invFilter = 'all';
+
+const eur = cents => (cents / 100).toLocaleString(english ? 'en-GB' : 'es-ES', {
+  style: 'currency', currency: 'EUR', useGrouping: english ? true : 'always' // es-ES leaves 1210,00 ungrouped by default
+});
+
+function invoiceWhy(id) {
+  const v = invoices[id], sum = invSum(v);
+  const terms = (english ? 'Net + VAT' : 'Base + IVA') + (v.irpf ? ' − IRPF' : '');
+  if (!invBad(id)) return terms + (english ? ' matches the invoice total.' : ' coinciden con el total de la factura.');
+  const gap = eur(Math.abs(sum - v.total));
+  return english
+    ? terms + ' comes to ' + eur(sum) + ', but the invoice says ' + eur(v.total) + '. Difference: ' + gap + '.'
+    : terms + ' suman ' + eur(sum) + ', pero la factura indica ' + eur(v.total) + '. Diferencia: ' + gap + '.';
+}
+
+function renderInvoices() {
+  const v = invoices[invChosen], shown = invShown(), why = q('#inv-why');
+  for (const row of qa('#inv-rows tr')) {
+    const id = row.dataset.invoice, chosen = id === invChosen;
+    row.hidden = !shown.includes(id);
+    row.toggleAttribute('data-selected', chosen);
+    row.querySelector('button').setAttribute('aria-pressed', String(chosen));
+    row.querySelector('td span').textContent = eur(invoices[id].total);
+  }
+  q('#inv-file').textContent = v.file;
+  q('#inv-page').textContent = v.page;
+  q('#inv-base').textContent = eur(v.base);
+  q('#inv-vat').textContent = eur(v.vat);
+  q('#inv-irpf-row').hidden = !v.irpf;
+  q('#inv-irpf').textContent = v.irpf ? '−' + eur(v.irpf) : '';
+  q('#inv-sum').textContent = eur(invSum(v));
+  q('#inv-total').textContent = eur(v.total);
+  why.textContent = invoiceWhy(invChosen);
+  why.classList.toggle('bad', invBad(invChosen));
+}
+
+q('#inv-rows').onclick = e => {
+  const row = e.target.closest('tr');
+  if (!row) return;
+  invChosen = row.dataset.invoice;
+  renderInvoices();
+  say('#inv-live', invChosen + '. ' + invoiceWhy(invChosen));
+};
+for (const button of qa('[data-inv-filter]')) button.onclick = () => {
+  invFilter = button.dataset.invFilter;
+  const shown = invShown(), n = shown.length;
+  if (!shown.includes(invChosen)) invChosen = shown[0];
+  setChoice('[data-inv-filter]', button);
+  renderInvoices();
+  const count = english ? n + (n === 1 ? ' invoice shown. ' : ' invoices shown. ') : n + (n === 1 ? ' factura visible. ' : ' facturas visibles. ');
+  say('#inv-live', count + invChosen + '. ' + invoiceWhy(invChosen));
+};
+
+/* ---------- Portfolio chart ---------- */
+
+// Fixed synthetic values, twelve per month. Each period is measured from its own first value.
+const prices = [100];
+for (let i = 1; i <= 144; i++) prices.push(prices[i - 1] + .135 + (priceRandom() - .51) * 2.65 + .21 * Math.sin(i / 6));
+const startOf = p => prices.length - 1 - 12 * p;
+let period = 12, chartFrom = startOf(period), stopZoom = () => {};
+
+// `from` can fall between two points while the chart zooms.
+function drawLine(from) {
+  chartFrom = from;
+  const last = prices.length - 1, first = Math.floor(from), part = from - first;
+  const data = [[from, prices[first] + (part ? (prices[first + 1] - prices[first]) * part : 0)]];
+  for (let i = first + 1; i <= last; i++) data.push([i, prices[i]]);
+  const values = data.map(p => p[1]), lo = Math.min(...values), hi = Math.max(...values);
+  const x = i => (5 + 487 * (i - from) / (last - from)).toFixed(2);
+  const y = v => (172 - 154 * (v - lo) / (hi - lo || 1)).toFixed(2);
+  const d = 'M' + data.map(([i, v]) => x(i) + ' ' + y(v)).join(' L');
+  q('#line').setAttribute('d', d);
+  q('#fill').setAttribute('d', d + ' L492 188 H5 Z');
+  q('#zero').setAttribute('d', 'M5 ' + y(values[0]) + 'H494');
+  q('#tip').setAttribute('cx', 492);
+  q('#tip').setAttribute('cy', y(values.at(-1)));
+}
+
+function chartText() {
+  const data = prices.slice(startOf(period));
+  const percent = n => n.toLocaleString(english ? 'en-GB' : 'es-ES', {
+    style: 'percent', signDisplay: 'exceptZero', minimumFractionDigits: 2, maximumFractionDigits: 2
+  }).replace('-', '−');
+  let peak = data[0], drop = 0;
+  for (const v of data) {
+    peak = Math.max(peak, v);
+    drop = Math.min(drop, v / peak - 1);
+  }
+  const change = percent(data.at(-1) / data[0] - 1);
+  const span = english ? 'over ' + period + ' months' : 'en ' + period + ' meses';
+  const worst = (english ? 'Simulated maximum drawdown: ' : 'Caída máxima simulada: ') + percent(drop);
+  q('#value').textContent = change;
+  q('#value-label').textContent = span;
+  q('#chart-stat').textContent = worst;
+  const summary = change + ' ' + span + '. ' + worst + '.';
+  q('#chart').setAttribute('aria-label', (english ? 'Simulated portfolio performance: ' : 'Evolución simulada de una cartera: ') + summary);
+  return summary;
+}
+
+for (const button of qa('[data-month]')) button.onclick = () => {
+  period = Number(button.dataset.month);
+  setChoice('[data-month]', button);
+  stopZoom();
+  const from = chartFrom, to = startOf(period);
+  stopZoom = tween(320, p => drawLine(from + (to - from) * p));
+  say('#chart-live', chartText());
+};
+
+/* ---------- Maze ---------- */
+
+let mazeSteps = 0, stopTrace = () => {};
+
+function drawMaze() {
+  const columns = 21, rows = 8, N = columns * rows, start = 0, end = N - 1;
+  const adj = i => [i % columns ? i - 1 : -1, i % columns < columns - 1 ? i + 1 : -1, i - columns, i + columns].filter(k => k >= 0 && k < N);
+  let blocked, path;
+  for (let round = 0; round < 240; round++) {
+    blocked = Array.from({ length: N }, (_, i) => i !== start && i !== end && mazeRandom() < .285);
+    const todo = [start], parent = new Map([[start, null]]);
+    for (let k = 0; k < todo.length; k++) {
+      const a = todo[k];
+      if (a === end) break;
+      for (const b of adj(a)) if (!parent.has(b) && !blocked[b]) { todo.push(b); parent.set(b, a); }
+    }
+    if (!parent.has(end)) continue;
+    path = [];
+    for (let i = end; i !== null; i = parent.get(i)) path.unshift(i);
+    if (path.length > 29) break;
+  }
+  if (!path) {
+    blocked = Array(N).fill(false);
+    path = [...Array.from({ length: columns }, (_, i) => i), ...Array.from({ length: rows - 1 }, (_, i) => (i + 2) * columns - 1)];
+  }
+  const x = i => i % columns * 24 + 12, y = i => Math.floor(i / columns) * 24 + 12;
+  let s = blocked.map((wall, i) => wall
+    ? '<rect class="maze-wall" x="' + (x(i) - 9.8) + '" y="' + (y(i) - 9.8) + '" width="19.6" height="19.6" rx="3"/>'
+    : '<circle class="maze-dot" cx="' + x(i) + '" cy="' + y(i) + '" r="1.7"/>').join('');
+  const points = path.map(i => x(i) + ',' + y(i)).join(' ');
+  for (const layer of ['maze-halo', 'maze-path']) s += '<polyline class="' + layer + '" pathLength="1" points="' + points + '"/>';
+  s += '<circle class="maze-start" cx="' + x(start) + '" cy="' + y(start) + '" r="7.5"/>';
+  s += '<rect class="maze-end" x="' + (x(end) - 6.5) + '" y="' + (y(end) - 6.5) + '" width="13" height="13" rx="1.5" transform="rotate(45 ' + x(end) + ' ' + y(end) + ')"/>';
+  q('#map').innerHTML = s;
+  mazeSteps = path.length - 1;
+}
+
+// Draws the route from start to end; p goes from 0 to 1.
+function traceMaze(p) {
+  for (const layer of qa('#map polyline')) {
+    layer.style.strokeDasharray = p < 1 ? p + ' 2' : '';
+    layer.style.visibility = p ? '' : 'hidden';
+  }
+}
+
+function renderMazeText() {
+  const steps = mazeSteps + (english ? ' steps' : ' pasos');
+  q('#steps').textContent = steps;
+  q('#map').setAttribute('aria-label', (english ? 'Shortest path through the maze: ' : 'Camino más corto entre dos puntos: ') + steps);
+}
+
+q('#again').onclick = () => {
+  drawMaze();
+  renderMazeText();
+  stopTrace();
+  if (!reducedMotion.matches) traceMaze(0);
+  stopTrace = tween(900, traceMaze);
+  say('#maze-live', (english ? 'New maze. Shortest path: ' : 'Nuevo laberinto. Camino más corto: ') + q('#steps').textContent + '.');
+};
+
+/* ---------- Scroll reveal ---------- */
+
+// Only hides what is still below the fold, and only when this script can bring it back.
+function setUpReveal() {
+  if (!('IntersectionObserver' in window) || reducedMotion.matches) return;
+  const root = document.documentElement;
+  const seer = new IntersectionObserver(entries => {
+    for (const { isIntersecting, target } of entries) if (isIntersecting) {
+      target.classList.add('is-in');
+      seer.unobserve(target);
+    }
+  }, { rootMargin: '0px 0px -7% 0px' });
+  for (const el of qa('.sectionhead, .project, .section > h2, .cards article, .stack-groups, .steps li, .end > div')) {
+    if (el.getBoundingClientRect().top < innerHeight) continue;
+    el.classList.add('reveal');
+    seer.observe(el);
+  }
+  root.classList.add('js-reveal');
+  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) root.classList.remove('js-reveal'); });
+}
+
+/* ---------- Start ---------- */
+
+drawMaze();
+drawLine(chartFrom);
+changeLanguage(initialLang());
+markSection();
+setUpReveal();
