@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Diego Pascual Ferrer · Ingeniería de software</title>
-<meta name="description" content="Proyectos de Diego Pascual Ferrer: una app para organizar la casa, una herramienta que pasa facturas de PDF a Excel y un análisis de carteras en Python.">
+<meta name="description" content="Proyectos de Diego Pascual Ferrer: FamilyFinance para seguir los ahorros y las inversiones, Household Rhythm para organizar la casa, facturas de PDF a Excel y análisis de carteras en Python.">
 <meta name="theme-color" content="#fafbff">
 <meta name="referrer" content="no-referrer">
 <link rel="canonical" href="https://diegopasfer1909.github.io/">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://diegopasfer1909.github.io/">
 <meta property="og:title" content="Diego Pascual Ferrer · Ingeniería de software">
-<meta property="og:description" content="Soy ingeniero de software. Aquí puedes probar mis proyectos de aplicaciones, automatización y análisis de datos.">
+<meta property="og:description" content="Proyectos de Diego Pascual Ferrer: FamilyFinance para seguir los ahorros y las inversiones, Household Rhythm para organizar la casa, facturas de PDF a Excel y análisis de carteras en Python.">
 <meta property="og:image" content="https://diegopasfer1909.github.io/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,10 +20,10 @@
 <meta property="og:locale" content="es_ES">
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Diego Pascual Ferrer","jobTitle":"Software Engineer","url":"https://diegopasfer1909.github.io/","sameAs":["https://www.linkedin.com/in/diego-pascual-ferrer-b47590151/","https://github.com/Diegopasfer1909","https://contra.com/diego_pascual_fna5x275/work"],"knowsAbout":["TypeScript","React Native","Expo","Firebase","Python","Java","Data analysis"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Diego Pascual Ferrer","jobTitle":"Software Engineer","url":"https://diegopasfer1909.github.io/","sameAs":["https://www.linkedin.com/in/diego-pascual-ferrer-b47590151/","https://github.com/Diegopasfer1909","https://contra.com/diego_pascual_fna5x275/work"],"knowsAbout":["TypeScript","React Native","Expo","Firebase","SQLite","Python","Java","Data analysis"]}</script>
 <link rel="preload" href="dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site.css?v=3">
-<script defer src="site.js?v=3"></script>
+<link rel="stylesheet" href="site.css?v=4">
+<script defer src="site.js?v=4"></script>
 <noscript><style>.model,.demo{display:none}.project--wide{grid-template-columns:1fr}</style></noscript>
 </head>
 <body>
@@ -92,6 +92,118 @@
 <section class="page section" id="proyectos" aria-labelledby="titulo-proyectos">
 <div class="sectionhead"><h2 id="titulo-proyectos" data-en="Projects">Proyectos</h2><a class="textlink" href="https://github.com/Diegopasfer1909" target="_blank" rel="me noopener noreferrer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><use href="#gh"/></svg><span data-en="GitHub profile">Mi perfil en GitHub</span></a></div>
 <div class="projects">
+
+<article class="project project--wide project--lead" id="familyfinance" aria-labelledby="h-familyfinance">
+<div class="demo wealth">
+<div class="demotop"><span class="ff-brand"><svg width="30" height="36" viewBox="240 164 544 700" aria-hidden="true"><defs>
+<linearGradient id="eRoof" gradientUnits="userSpaceOnUse" x1="262" y1="470" x2="512" y2="200"><stop offset="0" stop-color="#7A63EC"/><stop offset="0.55" stop-color="#9C87FA"/><stop offset="1" stop-color="#D3C8FF"/></linearGradient>
+<linearGradient id="eRoofS" gradientUnits="userSpaceOnUse" x1="512" y1="200" x2="762" y2="470"><stop offset="0" stop-color="#7F68EE"/><stop offset="1" stop-color="#4A37B4"/></linearGradient>
+<linearGradient id="eBody" gradientUnits="userSpaceOnUse" x1="300" y1="600" x2="512" y2="340"><stop offset="0" stop-color="#2F6FE0"/><stop offset="0.6" stop-color="#5B9BF8"/><stop offset="1" stop-color="#A5CBFF"/></linearGradient>
+<linearGradient id="eBodyS" gradientUnits="userSpaceOnUse" x1="512" y1="340" x2="762" y2="600"><stop offset="0" stop-color="#3B7DEE"/><stop offset="1" stop-color="#1C45A6"/></linearGradient>
+<linearGradient id="eWater" gradientUnits="userSpaceOnUse" x1="300" y1="590" x2="480" y2="830"><stop offset="0" stop-color="#7CF5D6"/><stop offset="0.45" stop-color="#2FCDAA"/><stop offset="1" stop-color="#17988A"/></linearGradient>
+<linearGradient id="eWaterS" gradientUnits="userSpaceOnUse" x1="540" y1="620" x2="700" y2="820"><stop offset="0" stop-color="#1FB095"/><stop offset="1" stop-color="#0C6C70"/></linearGradient>
+<linearGradient id="eDeep" gradientUnits="userSpaceOnUse" x1="270" y1="660" x2="512" y2="842"><stop offset="0" stop-color="#1AA392"/><stop offset="1" stop-color="#0A5C68"/></linearGradient>
+<linearGradient id="eDeepS" gradientUnits="userSpaceOnUse" x1="512" y1="680" x2="700" y2="800"><stop offset="0" stop-color="#0D6E70"/><stop offset="1" stop-color="#084352"/></linearGradient>
+<linearGradient id="eSheen" gradientUnits="userSpaceOnUse" x1="262" y1="0" x2="762" y2="0"><stop offset="0" stop-color="#FFF3D6" stop-opacity="0.1"/><stop offset="0.5" stop-color="#FFF3D6" stop-opacity="0.95"/><stop offset="1" stop-color="#FFF3D6" stop-opacity="0.05"/></linearGradient>
+<linearGradient id="eFoam" gradientUnits="userSpaceOnUse" x1="262" y1="0" x2="762" y2="0"><stop offset="0" stop-color="#EFFFFA" stop-opacity="0.9"/><stop offset="0.55" stop-color="#BFFFEF" stop-opacity="0.65"/><stop offset="1" stop-color="#BFFFEF" stop-opacity="0.2"/></linearGradient>
+<clipPath id="eRoofC"><path d="M512 186L762 366V470L512 290L262 470V366Z"/></clipPath>
+<clipPath id="eBodyC"><path d="M512 330L762 510V566C684 616 596 612 512 574S342 528 262 588V510Z"/></clipPath>
+<clipPath id="eWaterC"><path d="M262 632C342 572 430 580 512 618S684 660 762 610V650C762 736 650 800 512 842C374 800 262 736 262 650Z"/></clipPath>
+</defs>
+<path d="M512 186L762 366V470L512 290L262 470V366Z" fill="url(#eRoof)"/><path d="M512 186L762 366V470L512 290Z" fill="url(#eRoofS)"/>
+<path d="M512 330L762 510V566C684 616 596 612 512 574S342 528 262 588V510Z" fill="url(#eBody)"/><path d="M512 330L762 510V566C684 616 596 612 512 574Z" fill="url(#eBodyS)"/>
+<path d="M262 632C342 572 430 580 512 618S684 660 762 610V650C762 736 650 800 512 842C374 800 262 736 262 650Z" fill="url(#eWater)"/><path d="M512 618C596 656 684 660 762 610V650C762 736 650 800 512 842Z" fill="url(#eWaterS)"/>
+<g clip-path="url(#eWaterC)"><path d="M240 700C332 640 432 648 512 688S690 732 784 672V860H240Z" fill="url(#eDeep)"/><path d="M512 688C592 728 690 732 784 672V860H512Z" fill="url(#eDeepS)"/></g>
+<g fill="none" stroke-width="7">
+<path clip-path="url(#eRoofC)" d="M262 366L512 186L762 366" stroke="url(#eSheen)"/>
+<path clip-path="url(#eBodyC)" d="M262 510L512 330L762 510" stroke="url(#eSheen)" stroke-opacity=".6"/>
+<path clip-path="url(#eWaterC)" d="M262 632C342 572 430 580 512 618S684 660 762 610" stroke="url(#eFoam)"/>
+</g></svg>FamilyFinance</span><span class="chip" data-en="Sample data">Datos ficticios</span></div>
+<div class="ff-phone" role="group" aria-label="Demo de FamilyFinance" data-en-label="FamilyFinance demo">
+<p class="statusbar" aria-hidden="true">9:30</p>
+<div class="ff-head">
+<div class="ff-owners" role="group" aria-label="Perfil" data-en-label="Profile">
+<button type="button" data-owner="all" aria-pressed="true" aria-label="Todo el hogar" data-en-label="All household"><i aria-hidden="true"></i><span data-en="All">Hogar</span></button>
+<button type="button" data-owner="ana" aria-pressed="false"><i aria-hidden="true">A</i><span>Ana</span></button>
+<button type="button" data-owner="leo" aria-pressed="false"><i aria-hidden="true">L</i><span>Leo</span></button>
+<button type="button" data-owner="ines" aria-pressed="false"><i aria-hidden="true">I</i><span>Inés</span></button>
+</div>
+<button type="button" id="ff-eye" aria-pressed="false" aria-label="Ocultar importes" data-en-label="Hide amounts"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="M3 3L21 21"/></svg></button>
+</div>
+<div class="ff-body">
+<div id="ff-overview" data-on>
+<p data-en="Net worth">Patrimonio neto</p>
+<p class="ff-total" id="ff-total"></p>
+<p class="ff-change"><b id="ff-change"></b> <span id="ff-span"></span></p>
+<svg id="ff-chart" role="img" aria-label="Evolución del patrimonio" viewBox="0 0 320 144" preserveAspectRatio="none">
+<defs>
+<linearGradient id="ff-teal" x2="0" y2="1"><stop stop-color="#1ba39b" stop-opacity=".48"/><stop offset="1" stop-color="#1ba39b" stop-opacity=".04"/></linearGradient>
+<linearGradient id="ff-violet" x2="0" y2="1"><stop stop-color="#8c74d9" stop-opacity=".48"/><stop offset="1" stop-color="#8c74d9" stop-opacity=".08"/></linearGradient>
+</defs>
+<path d="M4 36H316M4 72H316M4 108H316" stroke="#455058" stroke-dasharray="2 4"/>
+<path id="ff-top" fill="url(#ff-violet)"/><path id="ff-base" fill="url(#ff-teal)"/>
+<path id="ff-invested-line" fill="none" stroke="#8c74d9" stroke-width="2.5"/>
+<path id="ff-cash-line" fill="none" stroke="#1ba39b" stroke-width="2.5"/>
+<path id="ff-goal" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 5"/>
+<circle id="ff-tip" cx="316" r="4" stroke="#13181c" stroke-width="2"/>
+</svg>
+<p class="ff-dates" aria-hidden="true"><span id="ff-from"></span><span data-en="Dec 2026">dic 2026</span></p>
+<dl class="ff-split">
+<div><dt data-en="Cash">Efectivo</dt><dd id="ff-cash"></dd></div>
+<div><dt id="ff-key"></dt><dd id="ff-other"></dd></div>
+</dl>
+<div class="ff-range segmented" role="group" aria-label="Periodo del gráfico" data-en-label="Chart period">
+<button type="button" data-range="3" aria-pressed="false" aria-label="3M, 3 meses" data-en-label="3M, 3 months">3M</button>
+<button type="button" data-range="12" aria-pressed="false" data-en="1Y" aria-label="1A, 1 año" data-en-label="1Y, 1 year">1A</button>
+<button type="button" data-range="24" aria-pressed="true" data-en="All">Todo</button>
+</div>
+</div>
+<div id="ff-portfolio">
+<p data-en="Asset allocation">Distribución del patrimonio</p>
+<p class="ff-total" id="ff-assets"></p>
+<div class="ff-bar" aria-hidden="true"></div>
+<dl class="ff-list" id="ff-holdings"></dl>
+</div>
+<div id="ff-transfers">
+<p data-en="Transfer between accounts">Traspaso entre cuentas</p>
+<p class="ff-total" id="ff-moved"></p>
+<p class="ff-match"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18l-4-4M21 16H3l4 4"/></svg><span data-en="Two entries, one transfer">Dos apuntes, un traspaso</span></p>
+<dl class="ff-list">
+<div><dt id="ff-source"></dt><dd id="ff-out"></dd></div>
+<div><dt id="ff-target"></dt><dd id="ff-in"></dd></div>
+<div><dt data-en="Change in net worth">Cambio en el patrimonio</dt><dd id="ff-net"></dd></div>
+</dl>
+<p data-en="The app matches the payment to the deposit, so the money coming in doesn’t count as income.">La app empareja la salida y la entrada. Así, el dinero que llega a la otra cuenta no cuenta como ingreso.</p>
+</div>
+</div>
+<div class="ff-tabs" role="group" aria-label="Pantallas de FamilyFinance" data-en-label="FamilyFinance screens">
+<button type="button" aria-controls="ff-overview" aria-pressed="true"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10H3zM9 20v-7h6v7"/></svg><span data-en="Overview">Resumen</span></button>
+<button type="button" aria-controls="ff-portfolio" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8Z"/></svg><span data-en="Portfolio">Cartera</span></button>
+<button type="button" aria-controls="ff-transfers" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18l-4-4M21 16H3l4 4"/></svg><span data-en="Transfers">Traspasos</span></button>
+</div>
+</div>
+<p class="sr-only" id="ff-live" role="status"></p>
+<p class="hintline" data-en="Choose Inés to see how close she is to a house deposit. Tap the eye to hide the amounts.">Elige a Inés para ver cuánto lleva ahorrado para la entrada de un piso. Pulsa el ojo para ocultar los importes.</p>
+</div>
+<div class="details">
+<ul class="tags" role="list"><li>TypeScript</li><li>React Native (Expo)</li><li>SQLite</li></ul>
+<h3 id="h-familyfinance">FamilyFinance</h3>
+<p data-en="I built FamilyFinance to track savings and investments for each person and the household as a whole. It stores the data on your Android phone or iPhone. There’s no sign-up, no server of my own and no need for bank login details.">Creé FamilyFinance para ver los ahorros y las inversiones de cada persona y del hogar en conjunto. La app guarda los datos en el móvil, tanto en Android como en iOS. Funciona sin registro, sin servidor propio y sin pedirte las claves del banco.</p>
+<ul class="facts" role="list">
+<li data-en="The Waterline chart shows cash below the line and investments above it. If you only hold cash, you can track progress towards a savings goal.">En el gráfico Waterline, el efectivo queda debajo de la línea y las inversiones encima. Si solo tienes efectivo, puedes ver cuánto te falta para llegar a tu objetivo de ahorro.</li>
+<li data-en="You can import statements on your phone. Each row has a fingerprint to spot duplicates. The app pairs transfers between your accounts so the same money doesn’t count twice.">Puedes importar extractos en el móvil. Cada fila tiene una huella para detectar duplicados. La app enlaza los movimientos entre tus cuentas para que el mismo dinero no se cuente dos veces.</li>
+<li data-en="Portfolio and Risk Lab let you compare returns and risk against a benchmark. Market data providers never receive your balances.">En Cartera y Risk Lab puedes comparar la rentabilidad y el riesgo con los de un índice de referencia. Los proveedores de datos de mercado nunca reciben tus saldos.</li>
+<li data-en="When you hide amounts, the native Android and iOS widgets also replace them with six dots.">Si ocultas los importes, los widgets nativos de Android e iOS también los sustituyen por seis puntos.</li>
+</ul>
+<details class="ff-more">
+<summary data-en="File formats, calculations and data sources">Formatos, cálculos y fuentes de datos</summary>
+<p data-en="The app reads Excel (.xlsx and .xls), CSV, TSV and IBKR Flex XML. I wrote a JavaScript PDF reader with its own DEFLATE decoder for Revolut and MyInvestor statements.">La app lee Excel (.xlsx y .xls), CSV, TSV y XML de IBKR Flex. Para los extractos PDF de Revolut y MyInvestor escribí un lector en JavaScript con su propio descompresor DEFLATE.</p>
+<p data-en="It calculates time-weighted and money-weighted returns (TWRR and XIRR), volatility, Sharpe and Sortino ratios, beta, alpha, maximum drawdown, VaR and CVaR.">Calcula la rentabilidad ponderada por tiempo y por dinero (TWRR y XIRR), la volatilidad, los ratios de Sharpe y Sortino, la beta, el alfa, la caída máxima, el VaR y el CVaR.</p>
+<p data-en="It uses free public data from Yahoo Finance, FT Markets, Finect, the ECB and Frankfurter. It requests prices by ticker or ISIN and date range.">Usa datos públicos gratuitos de Yahoo Finance, FT Markets, Finect, el BCE y Frankfurter. Para consultar precios envía el símbolo o ISIN y el intervalo de fechas.</p>
+</details>
+<p class="note"><span data-en="The source code is private.">El código es privado.</span> <a href="familyfinance/privacy-policy.html" data-en="Privacy policy">Política de privacidad</a></p>
+</div>
+</article>
 
 <article class="project project--wide project--lead" id="household-rhythm" aria-labelledby="h-household">
 <div class="demo sync">
@@ -247,7 +359,7 @@
 <div><dt data-en="Interface">Interfaz</dt><dd>TypeScript</dd><dd>React</dd><dd>React Native · Expo</dd></div>
 <div><dt data-en="Server and data">Servidor y datos</dt><dd>Firebase</dd><dd>Node.js</dd><dd>SQLite</dd></div>
 <div><dt data-en="Other languages">Otros lenguajes</dt><dd>Python</dd><dd>Java</dd></div>
-<div><dt data-en="Testing">Pruebas</dt><dd>Jest</dd></div>
+<div><dt data-en="Testing">Pruebas</dt><dd>Jest</dd><dd>Vitest</dd></div>
 </dl>
 </section>
 

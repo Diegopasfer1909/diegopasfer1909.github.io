@@ -967,7 +967,7 @@ h1 span {
   margin: 18px 0 12px;
 }
 
-#h-household {
+.project--lead h3 {
   font-size: var(--t-h3-lead);
 }
 
@@ -1073,6 +1073,403 @@ h1 span {
 /* ==========================================================================
    8. Demos
    ========================================================================== */
+
+/* FamilyFinance: the Modern dark theme and its Waterline */
+
+.wealth {
+  --canvas: #0b0f12;
+  --slate: #13181c;
+  --bone: #edf1f2;
+  --secondary: #a9b3b8;
+  --cash: #1ba39b;
+  --equity: #8c74d9;
+  --bonds: #c98a2e;
+  --atlantic: #4f8fd6;
+  --ochre: #c98a2e;
+  --orchid: #cf6a8e;
+  --ctl-bg: #070a0c;
+  --ctl-line: #78868f;
+  --ctl-text: var(--secondary);
+  --ctl-hover: #fff;
+  --on-bg: #222a30;
+  --on-text: var(--bone);
+  --ring-gap: var(--canvas);
+  --focus: var(--bone);
+  justify-content: space-between;
+  background:
+    radial-gradient(85% 70% at 0 0, rgb(27 163 155 / .22), transparent),
+    radial-gradient(90% 85% at 100% 10%, rgb(140 116 217 / .31), transparent),
+    linear-gradient(160deg, #162331, #090e14 64%, #10292c);
+  color: var(--bone);
+}
+
+.ff-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: 1.125rem;
+  letter-spacing: -.03em;
+}
+
+.wealth .chip {
+  border-color: var(--secondary);
+  background: transparent;
+  color: var(--bone);
+}
+
+.wealth .hintline {
+  color: #d3dddf;
+}
+
+.ff-phone {
+  --hh-bezel: #020406;
+  --owner: var(--bone);
+  --wash: #161c20;
+  --glow: radial-gradient(ellipse at top left, rgb(201 138 46 / .11), transparent 70%),
+    radial-gradient(ellipse at top right, rgb(79 143 214 / .23), transparent 76%);
+  width: min(100%, 364px);
+  margin: auto;
+  overflow: clip;
+  border: 7px solid #040607;
+  border-radius: 40px;
+  background: var(--canvas);
+  box-shadow: 0 0 0 1px #657178, 0 22px 40px -10px rgb(0 0 0 / .55);
+  font: 500 var(--t-sm)/1.4 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.ff-phone:has([data-owner='ana'][aria-pressed='true']) {
+  --owner: var(--atlantic);
+  --wash: #111e2c;
+}
+
+.ff-phone:has([data-owner='leo'][aria-pressed='true']) {
+  --owner: var(--ochre);
+  --wash: #261c0e;
+}
+
+.ff-phone:has([data-owner='ines'][aria-pressed='true']) {
+  --owner: var(--orchid);
+  --wash: #291820;
+}
+
+.ff-phone:has([data-owner]:not([data-owner='all'])[aria-pressed='true']) {
+  --glow: radial-gradient(ellipse at top right, color-mix(in srgb, var(--owner) 26%, transparent), transparent 74%);
+}
+
+.ff-phone .statusbar,
+.ff-head {
+  background: var(--wash);
+}
+
+.ff-phone .statusbar::after {
+  filter: invert(1);
+}
+
+.ff-head,
+.ff-owners,
+.ff-tabs {
+  display: flex;
+  align-items: center;
+}
+
+.ff-head {
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid #252d33;
+}
+
+.ff-owners {
+  flex: 1;
+}
+
+.ff-phone button {
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 10px;
+  color: var(--secondary);
+  font-weight: 600;
+}
+
+.ff-phone button:hover {
+  background-color: #222a30;
+  color: #fff;
+}
+
+.ff-phone button:focus-visible {
+  outline-offset: -3px;
+}
+
+.ff-owners button,
+.ff-tabs button {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  padding: 6px 2px;
+  font-size: .75rem;
+  place-items: center;
+}
+
+.ff-owners i {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: var(--badge);
+  color: var(--canvas);
+  font-style: normal;
+  font-weight: 700;
+  place-items: center;
+}
+
+[data-owner='ana'] { --badge: var(--atlantic); }
+[data-owner='leo'] { --badge: var(--ochre); }
+[data-owner='ines'] { --badge: var(--orchid); }
+
+[data-owner='all'] i {
+  background: conic-gradient(var(--atlantic) 114deg, transparent 114deg 120deg, var(--ochre) 120deg 234deg, transparent 234deg 240deg, var(--orchid) 240deg 354deg, transparent 354deg);
+  mask-image: radial-gradient(transparent 46%, black 49%);
+}
+
+.ff-phone button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--ctl-line);
+  background: #222a30;
+  color: var(--bone);
+}
+
+.ff-owners button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--owner);
+}
+
+#ff-eye {
+  display: grid;
+  place-items: center;
+  color: var(--bone);
+}
+
+.ff-phone svg:not(#ff-chart) {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+
+#ff-eye[aria-pressed='false'] path:last-child {
+  display: none;
+}
+
+/* Stack the screens in one grid cell to reserve the tallest screen's height. */
+.ff-body {
+  display: grid;
+  margin: 12px;
+  border-radius: 20px;
+  background: var(--glow), var(--slate);
+  box-shadow: inset 0 1px rgb(255 255 255 / .15);
+  color: var(--secondary);
+}
+
+.ff-body > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  grid-area: 1 / 1;
+  gap: 8px;
+  padding: 16px;
+  visibility: hidden;
+}
+
+.ff-body > [data-on] {
+  visibility: visible;
+}
+
+.ff-total {
+  color: var(--bone);
+  font-size: clamp(1.625rem, 9.5cqi, 2.375rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.045em;
+}
+
+.ff-change,
+.ff-match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-xs);
+}
+
+#ff-change {
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  background: #12281f;
+  color: #55b98a;
+  font-weight: 600;
+}
+
+#ff-change.loss {
+  background: #331b1b;
+  color: #ec7f78;
+}
+
+#ff-chart {
+  width: 100%;
+  height: 142px;
+  flex-grow: 1;
+  margin-top: 6px;
+  border-bottom: 1px solid #3a454c;
+  stroke-linejoin: round;
+}
+
+.ff-dates {
+  display: flex;
+  justify-content: space-between;
+  font-size: .75rem;
+}
+
+.ff-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-block: 6px;
+  font-size: .75rem;
+}
+
+.ff-split div,
+#ff-holdings div {
+  padding-left: 8px;
+  border-left: 4px solid var(--cash);
+}
+
+.ff-split div + div {
+  border-color: var(--equity);
+}
+
+.ff-split[data-goal] div + div {
+  border-color: var(--bone);
+  border-left-style: dashed;
+}
+
+.ff-body dd {
+  color: var(--bone);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ff-range {
+  width: 100%;
+  border: none;
+  border-radius: 12px;
+}
+
+.ff-range button {
+  flex: 1;
+  padding-inline: 5px;
+}
+
+.ff-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin-block: 16px;
+}
+
+.ff-bar i {
+  border-radius: 4px;
+}
+
+.ff-list {
+  display: grid;
+  gap: 16px;
+  margin-block: 14px;
+}
+
+.ff-list div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.ff-list dd {
+  margin-left: auto;
+}
+
+#ff-holdings div {
+  display: grid;
+}
+
+.ff-match {
+  margin-top: 8px;
+  color: #8fb3c7;
+}
+
+#ff-transfers .ff-list div:last-child {
+  padding-top: 14px;
+  border-top: 1px solid #3a454c;
+}
+
+.ff-tabs {
+  gap: 4px;
+  padding: 7px 10px 20px;
+  border-top: 1px solid #252d33;
+  background: linear-gradient(var(--secondary), var(--secondary)) 50% calc(100% - 7px) / 88px 3px no-repeat, var(--slate);
+}
+
+.ff-more {
+  margin-top: 18px;
+  font-size: .9375rem;
+}
+
+.ff-more summary {
+  cursor: pointer;
+  font-weight: 610;
+}
+
+.ff-more p {
+  margin-top: 10px;
+}
+
+#familyfinance .note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@container (max-width: 330px) {
+  .ff-brand {
+    gap: 4px;
+    font-size: var(--t-base);
+  }
+
+  .ff-head {
+    gap: 0;
+    padding-inline: 4px;
+  }
+
+  .ff-body {
+    margin: 8px;
+  }
+
+  .ff-body > div {
+    padding: 12px;
+  }
+
+  .ff-body dd {
+    font-size: var(--t-xs);
+  }
+}
+
+@media (max-width: 360px) {
+  .wealth {
+    padding-inline: 9px;
+  }
+
+  .wealth .demotop {
+    gap: 4px;
+  }
+}
 
 /* Sync: Household Rhythm on two phones, in the app's own colours */
 
@@ -3381,6 +3778,7 @@ footer .page {
 
 @media (forced-colors: active) {
   .segmented button[aria-pressed='true'],
+  .ff-phone button[aria-pressed='true'],
   .invoices tbody tr[data-selected] button,
   .items button[aria-pressed='true']::before,
   .tabs button[aria-pressed='true'] i {

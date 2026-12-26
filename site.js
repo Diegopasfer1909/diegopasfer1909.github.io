@@ -7,6 +7,10 @@ let english = false;
 
 /* ---------- Shared helpers ---------- */
 
+const eur = cents => (cents / 100).toLocaleString(english ? 'en-GB' : 'es-ES', {
+  style: 'currency', currency: 'EUR', useGrouping: english ? true : 'always' // es-ES leaves 1210,00 ungrouped by default
+});
+
 function setChoice(selector, element) {
   for (const b of qa(selector)) b.setAttribute('aria-pressed', String(element === b));
 }
@@ -20,7 +24,7 @@ function say(selector, text) {
   liveTimers.set(el, setTimeout(() => { el.textContent = text; }, 60));
 }
 function hushAll() {
-  for (const el of qa('#sync-live, #inv-live, #chart-live, #maze-live')) {
+  for (const el of qa('#ff-live, #sync-live, #inv-live, #chart-live, #maze-live')) {
     clearTimeout(liveTimers.get(el));
     el.textContent = '';
   }
@@ -66,7 +70,7 @@ const labelled = qa('[data-en-label]').map(el => [el, el.getAttribute('aria-labe
 const metaDescription = q('meta[name="description"]');
 const description = {
   es: metaDescription.content,
-  en: 'Projects by Diego Pascual Ferrer: an app for running a household, a tool that turns PDF invoices into Excel, and a portfolio analysis in Python.'
+  en: 'Projects by Diego Pascual Ferrer: FamilyFinance for tracking savings and investments, Household Rhythm for organising the home, PDF invoices to Excel and portfolio analysis in Python.'
 };
 
 function changeLanguage(lang) {
@@ -74,6 +78,7 @@ function changeLanguage(lang) {
   document.documentElement.lang = lang;
   document.title = 'Diego Pascual Ferrer · ' + (english ? 'Software engineering' : 'Ingeniería de software');
   metaDescription.content = description[lang];
+  q('meta[property="og:description"]').content = description[lang];
   for (const [el, es] of translated) el.textContent = english ? el.dataset.en : es;
   for (const [el, es] of labelled) el.setAttribute('aria-label', english ? el.dataset.enLabel : es);
   setChoice('[data-lang]', q('[data-lang="' + lang + '"]'));
@@ -82,6 +87,7 @@ function changeLanguage(lang) {
   stillText();
   hushAll();
   chartText();
+  renderWealth();
   renderSync();
   renderInvoices();
   renderMazeText();
@@ -365,6 +371,156 @@ document.addEventListener('visibilitychange', wakeKnot);
 reducedMotion.addEventListener('change', wakeKnot);
 wakeKnot();
 
+/* ---------- FamilyFinance ---------- */
+
+// Fictitious balances in euros. Each transfer moves money between two accounts of the same owner.
+const ffPeople = {
+  ana: { cash: 4600, equity: 14450, bonds: 4000, transfer: ['Revolut', 'IBKR', 800] },
+  leo: { cash: 2700, equity: 6500, bonds: 4000, transfer: ['BBVA', 'MyInvestor', 450] },
+  ines: { cash: 12000, equity: 0, bonds: 0, goal: 16000, transfer: ['ING', 'Revolut', 500] }
+};
+let ffOwner = 'all', ffMonths = 24, ffPrivate = false;
+
+// Four samples a month, ending at today's balances. All periods use the same history.
+const ffRandom = prng(813);
+for (const person of Object.values(ffPeople)) {
+  const invested = person.equity + person.bonds;
+  person.history = Array.from({ length: 97 }, (_, i) => {
+    const t = i / 96, noise = () => i === 96 ? 0 : ffRandom() - .5;
+    const cash = person.goal ? person.cash - 400 * Math.ceil((96 - i) / 4) : person.cash * (.65 + .35 * t) + 1250 * noise();
+    const growth = person === ffPeople.leo ? Math.min(t * 1.4, 1 + 1.6 * (1 - t)) : t;
+    const value = invested * (.48 + .52 * growth + .08 * noise() + .04 * Math.sin(i * Math.PI / 12));
+    return { cash: Math.round(cash), total: Math.round(cash + value) };
+  });
+}
+
+function ffMoney(value, sign = false) {
+  if (ffPrivate) return '••••••';
+  const prefix = value < 0 ? '−' : sign && value > 0 ? '+' : '';
+  return prefix + eur(Math.round(Math.abs(value) * 100));
+}
+
+function ffPercent(value, digits, signed = false) {
+  return value.toLocaleString(english ? 'en-GB' : 'es-ES', {
+    style: 'percent', signDisplay: signed ? 'exceptZero' : 'auto',
+    minimumFractionDigits: digits, maximumFractionDigits: digits
+  }).replace('-', '−');
+}
+
+function drawWaterline(people, target) {
+  const points = people[0].history.map((_, i) => {
+    const sum = key => people.reduce((n, p) => n + p.history[i][key], 0);
+    return { cash: sum('cash'), total: sum('total') };
+  }).slice(-4 * ffMonths - 1);
+  const { cash, total } = points.at(-1);
+  const ceiling = Math.max(target || 0, ...points.map(p => p.total));
+  const y = n => (143 - 131 * n / ceiling).toFixed(2);
+  const line = key => points.map((p, i) => (4 + 312 * i / (points.length - 1)) + ' ' + y(p[key]));
+  const base = line('cash'), top = line('total');
+  q('#ff-base').setAttribute('d', 'M' + base.join('L') + 'V144H4Z');
+  q('#ff-cash-line').setAttribute('d', 'M' + base.join('L'));
+  q('#ff-top').setAttribute('d', target ? '' : 'M' + top.join('L') + 'L' + base.reverse().join('L') + 'Z');
+  q('#ff-invested-line').setAttribute('d', target ? '' : 'M' + top.join('L'));
+  q('#ff-goal').setAttribute('d', target ? 'M4 ' + y(target) + 'H316' : '');
+  q('#ff-tip').setAttribute('cy', y(total));
+  q('#ff-tip').setAttribute('fill', target ? 'var(--cash)' : 'var(--equity)');
+
+  const change = total / points[0].total - 1;
+  const span = english ? 'over ' + ffMonths + ' months' : 'en ' + ffMonths + ' meses';
+  const delta = ffPercent(change, 2, true);
+  const key = target ? (english ? 'House deposit' : 'Entrada del piso') : (english ? 'Invested' : 'Invertido');
+  const progress = target ? ffPercent(cash / target, 1) : '';
+  const goalLabel = english ? 'of goal' : 'del objetivo';
+  q('#ff-from').textContent = new Date(Date.UTC(2026, 11 - ffMonths, 1)).toLocaleDateString(english ? 'en-GB' : 'es-ES', {
+    month: 'short', year: 'numeric', timeZone: 'UTC'
+  });
+  q('#ff-total').textContent = ffMoney(total);
+  q('#ff-change').textContent = target ? progress : delta;
+  q('#ff-change').classList.toggle('loss', change < 0);
+  q('#ff-span').textContent = target ? goalLabel : span;
+  q('#ff-cash').textContent = ffMoney(cash);
+  q('#ff-key').textContent = key;
+  q('#ff-other').textContent = ffMoney(target || total - cash);
+  q('.ff-split').toggleAttribute('data-goal', !!target);
+  const split = target ? key + ', ' + progress + ' ' + goalLabel + '.'
+    : (english ? 'Cash below, investments above.' : 'Efectivo debajo e inversiones encima.');
+  const summary = (english ? 'Net worth' : 'Patrimonio neto') + ' ' + delta + ' ' + span + '. ' + split;
+  q('#ff-chart').setAttribute('aria-label', summary);
+  return summary;
+}
+
+function renderHoldings(people) {
+  const sum = key => people.reduce((n, p) => n + p[key], 0);
+  const total = sum('cash') + sum('equity') + sum('bonds');
+  const assets = [
+    ['cash', english ? 'Cash' : 'Efectivo'],
+    ['equity', english ? 'Global equity fund' : 'Fondo de bolsa global'],
+    ['bonds', english ? 'Euro bond fund' : 'Fondo de bonos en euros']
+  ];
+  q('#ff-assets').textContent = ffMoney(total);
+  const list = q('#ff-holdings'), bar = q('.ff-bar');
+  list.replaceChildren();
+  bar.replaceChildren();
+  for (const [key, name] of assets) {
+    const value = sum(key);
+    if (!value) continue;
+    const mark = document.createElement('i'), row = document.createElement('div');
+    mark.style.background = row.style.borderColor = 'var(--' + key + ')';
+    mark.style.flex = value / total;
+    bar.append(mark);
+    const label = document.createElement('dt'), amount = document.createElement('dd');
+    label.textContent = name;
+    amount.textContent = ffMoney(value) + ' · ' + ffPercent(value / total, 1);
+    row.append(label, amount);
+    list.append(row);
+  }
+  const cash = ffPercent(sum('cash') / total, 1);
+  return english ? 'Portfolio. ' + cash + ' cash.' : 'Cartera. ' + cash + ' en efectivo.';
+}
+
+function renderTransfer([source, target, amount]) {
+  q('#ff-moved').textContent = ffMoney(amount);
+  q('#ff-source').textContent = source;
+  q('#ff-target').textContent = target;
+  q('#ff-out').textContent = ffMoney(-amount);
+  q('#ff-in').textContent = ffMoney(amount, true);
+  q('#ff-net').textContent = ffMoney(0);
+  return english ? 'Transfer from ' + source + ' to ' + target + '. Net worth unchanged.'
+    : 'Traspaso de ' + source + ' a ' + target + '. El patrimonio no cambia.';
+}
+
+function renderWealth(announce = false) {
+  const person = ffPeople[ffOwner], people = person ? [person] : Object.values(ffPeople);
+  const eye = q('#ff-eye');
+  eye.setAttribute('aria-pressed', String(ffPrivate));
+  eye.title = ffPrivate ? (english ? 'Show amounts' : 'Mostrar importes') : eye.getAttribute('aria-label');
+  const name = person ? q('.ff-owners [aria-pressed="true"] span').textContent : q('[data-owner="all"]').getAttribute('aria-label');
+  const hidden = english ? 'Amounts hidden.' : 'Importes ocultos.';
+  const summary = {
+    'ff-overview': drawWaterline(people, person?.goal),
+    'ff-portfolio': renderHoldings(people),
+    'ff-transfers': renderTransfer(people[0].transfer)
+  };
+  const screen = q('.ff-tabs [aria-pressed="true"]').getAttribute('aria-controls');
+  for (const panel of qa('.ff-body > div')) panel.toggleAttribute('data-on', panel.id === screen);
+  if (announce) {
+    const amount = ffPrivate ? hidden : q('#' + screen + ' .ff-total').textContent + '.';
+    say('#ff-live', name + '. ' + amount + ' ' + summary[screen]);
+  }
+}
+
+for (const button of qa('[data-owner], [data-range], .ff-tabs button, #ff-eye')) button.onclick = () => {
+  if (button.dataset.owner) {
+    ffOwner = button.dataset.owner;
+    setChoice('[data-owner]', button);
+  } else if (button.dataset.range) {
+    ffMonths = Number(button.dataset.range);
+    setChoice('[data-range]', button);
+  } else if (button.id === 'ff-eye') ffPrivate = !ffPrivate;
+  else setChoice('.ff-tabs button', button);
+  renderWealth(true);
+};
+
 /* ---------- Shared household ---------- */
 
 // Two simulated phones, all local. `shared` is the server copy and `seen` is the last copy Ana received.
@@ -532,10 +688,6 @@ const invSum = v => v.base + v.vat - v.irpf;
 const invBad = id => invSum(invoices[id]) !== invoices[id].total;
 const invShown = () => Object.keys(invoices).filter(id => invFilter === 'all' || invBad(id));
 let invChosen = 'DEMO-003', invFilter = 'all';
-
-const eur = cents => (cents / 100).toLocaleString(english ? 'en-GB' : 'es-ES', {
-  style: 'currency', currency: 'EUR', useGrouping: english ? true : 'always' // es-ES leaves 1210,00 ungrouped by default
-});
 
 function invoiceWhy(id) {
   const v = invoices[id], sum = invSum(v);
