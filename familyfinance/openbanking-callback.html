@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+  <title>FamilyFinance — Read-Only Bank Sync</title>
+  <style>
+    :root { color-scheme: dark light; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0B0F12; color: #EDF1F2; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; }
+    @media (prefers-color-scheme: light) {
+      body { background: #F3F5F5; color: #11181C; }
+      .card { background: #FFFFFF; border-color: #DCE2E3; }
+      .muted { color: #4B575E; }
+      .btn { background: #14212A; color: #FFFFFF; }
+      .btn-sec { background: #E8ECED; color: #11181C; }
+    }
+    .card { max-width: 420px; width: 100%; background: #13181C; border: 1px solid #252D33; border-radius: 16px; padding: 24px; text-align: center; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    .muted { color: #A9B3B8; font-size: 14px; line-height: 1.5; margin: 0 0 20px; }
+    .btn { display: block; width: 100%; box-sizing: border-box; padding: 14px 16px; border-radius: 12px; border: 0; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; background: #EDF1F2; color: #0B0F12; margin-bottom: 10px; }
+    .btn-sec { background: #222A30; color: #EDF1F2; }
+    code { display: block; word-break: break-all; font-size: 12px; padding: 10px; border-radius: 8px; background: rgba(127,127,127,0.12); margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1 id="title">Returning to FamilyFinance…</h1>
+    <p id="msg" class="muted">Read-only bank authorization received. Tap below if FamilyFinance does not open automatically.</p>
+    <a id="open" class="btn" href="familyfinance://openbanking-callback">Open FamilyFinance / Abrir FamilyFinance</a>
+    <button id="copy" class="btn btn-sec" type="button" hidden>Copy callback link / Copiar enlace</button>
+    <code id="err" hidden></code>
+  </main>
+  <script>
+    (function () {
+      var qs = window.location.search || '';
+      var params = new URLSearchParams(qs);
+      var code = params.get('code');
+      var error = params.get('error');
+      var deepLink = 'familyfinance://openbanking-callback' + qs;
+      var openBtn = document.getElementById('open');
+      openBtn.href = deepLink;
+      if (error) {
+        document.getElementById('title').textContent = 'Authorization cancelled or failed';
+        var detail = params.get('error_description') || error;
+        var el = document.getElementById('err');
+        el.textContent = detail;
+        el.hidden = false;
+      } else if (code) {
+        var copyBtn = document.getElementById('copy');
+        copyBtn.hidden = false;
+        copyBtn.addEventListener('click', function () {
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText(window.location.href).then(function () {
+              copyBtn.textContent = 'Copied / Copiado';
+            });
+          }
+        });
+      }
+      if (qs) {
+        window.location.replace(deepLink);
+      }
+    })();
+  </script>
+</body>
+</html>
