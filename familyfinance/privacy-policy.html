@@ -123,12 +123,13 @@ tbody th { font-weight: 600; }
 </ul>
 <p>La app no tiene un interruptor para desactivar estas consultas. Sin conexión sigue funcionando con los precios guardados y los de tus extractos.</p>
 <p><strong>FRED y Alpha Vantage.</strong> Puedes guardar una clave de API de estos servicios. Se queda en el teléfono y solo se enviaría al proveedor al que pertenece, junto con el código del activo o de la serie que se consulte. La versión 1.0.0 todavía no hace consultas a ninguno de los dos.</p>
+<p><strong>Conexión bancaria de solo lectura (Enable Banking PSD2 — opcional).</strong> Si configuras tu propia clave privada <code>.pem</code> y tu ID de aplicación de Enable Banking en <strong>Ajustes &gt; Conexión bancaria</strong>, la app guarda esa clave únicamente en el almacenamiento privado de tu teléfono (excluida de las copias de seguridad) y se conecta directamente a <code>api.enablebanking.com</code> para leer saldos y movimientos de solo lectura (AIS) que tú apruebes en tu banco. Nunca se guardan contraseñas bancarias ni se pueden iniciar pagos.</p>
 <h3 id="es-5">Lo que no hacemos</h3>
 <ul>
 <li>No hay anuncios.</li>
 <li>No hay herramientas de analítica ni de informes de fallos dentro de la app.</li>
 <li>No vendemos datos ni creamos perfiles comerciales.</li>
-<li>No nos conectamos a tu banco, no movemos dinero y no ejecutamos órdenes.</li>
+<li>No guardamos las contraseñas de tu banco, no movemos dinero y no ejecutamos órdenes.</li>
 </ul>
 <h3 id="es-6">Widgets</h3>
 <p>Si añades un widget, este muestra un resumen que la app guarda en su almacenamiento privado. Con los saldos ocultos, los importes no se escriben en ese resumen. Pueden seguir viéndose nombres de perfiles, porcentajes y la forma del gráfico. Cualquiera que vea tu pantalla de inicio puede ver el widget.</p>
@@ -192,12 +193,13 @@ tbody th { font-weight: 600; }
 </ul>
 <p>The app has no switch to turn these requests off. Without a connection it keeps working with saved prices and those in your statements.</p>
 <p><strong>FRED and Alpha Vantage.</strong> You can save an API key for these services. It stays on the phone and would be sent only to the provider it belongs to, with the code of the asset or series requested. Version 1.0.0 does not yet send requests to either of them.</p>
+<p><strong>Read-only bank sync (Enable Banking PSD2 — optional).</strong> If you configure your own Enable Banking <code>.pem</code> private key and Application ID under <strong>Settings &gt; Bank sync (read-only)</strong>, the app stores that key solely in private on-device storage (excluded from backups) and communicates directly with <code>api.enablebanking.com</code> to fetch read-only (AIS) balances and transactions you authorize in your bank app. Bank passwords are never stored and payments cannot be initiated.</p>
 <h3 id="en-5">What we do not do</h3>
 <ul>
 <li>There are no ads.</li>
 <li>There are no analytics or crash-reporting tools inside the app.</li>
 <li>We do not sell data or build commercial profiles.</li>
-<li>We do not connect to your bank, move money or execute orders.</li>
+<li>We do not store your bank passwords, move money or execute orders.</li>
 </ul>
 <h3 id="en-6">Widgets</h3>
 <p>If you add a widget, it shows a summary that the app saves in its private storage. When balances are hidden, amounts are not written to that summary. Profile names, percentages and the shape of the chart may still be visible. Anyone who can see your home screen can see the widget.</p>
